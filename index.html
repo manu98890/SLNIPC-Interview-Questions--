@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="si">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Counselling Techniques Challenge</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.0/Sortable.min.js"></script>
+    <style>
+        body { 
+            font-family: 'Segoe UI', sans-serif; 
+            background-color: #f0f4f8; 
+            margin: 0; 
+            padding: 10px; 
+            display: flex; 
+            justify-content: center; 
+        }
+        .container { 
+            background: white; 
+            width: 100%; 
+            max-width: 950px; 
+            padding: 20px; 
+            border-radius: 12px; 
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1); 
+            box-sizing: border-box;
+        }
+        h2 { text-align: center; color: #2c3e50; margin-bottom: 5px; font-size: 22px; }
+        .sub-title { text-align: center; color: #7f8c8d; margin-bottom: 15px; font-size: 13px; }
+        
+        /* Mobile-friendly Tab Group */
+        .tab-group { 
+            display: flex; 
+            flex-wrap: wrap; 
+            gap: 8px; 
+            margin-bottom: 20px; 
+            justify-content: center; 
+        }
+        .tab-btn { 
+            padding: 8px 12px; 
+            cursor: pointer; 
+            border: 2px solid #3498db; 
+            background: white; 
+            border-radius: 20px; 
+            transition: 0.3s; 
+            font-weight: bold; 
+            font-size: 13px; 
+            text-align: center;
+            flex-grow: 1; 
+            max-width: fit-content;
+        }
+        .tab-btn.active { background: #3498db; color: white; }
+
+        #sortable-list { list-style: none; padding: 0; min-height: 200px; margin: 0; }
+        .step-item { 
+            background: #fff; border: 2px solid #dee2e6; margin-bottom: 8px; padding: 12px; 
+            border-radius: 10px; cursor: grab; display: flex; align-items: center; 
+            font-weight: 500; font-size: 14px; touch-action: none; 
+        }
+        .step-item:active { cursor: grabbing; }
+        
+        /* Drag Handle and Text content styles */
+        .drag-handle { margin-right: 15px; color: #3498db; font-size: 20px; }
+        .item-content { flex: 1; }
+        .item-content strong { color: #2c3e50; font-size: 15px; display: block; }
+        .item-content small { color: #555; display: block; margin-top: 4px; line-height: 1.4; font-size: 13px; }
+        
+        .sortable-ghost { opacity: 0.4; border: 2px dashed #3498db; background-color: #e8f4fd; }
+
+        /* MCQ Styles */
+        #mcq-container { display: none; min-height: 200px; }
+        .mcq-title { color: #2c3e50; font-weight: bold; margin-bottom: 15px; font-size: 15px; padding: 10px; background: #e8f4fd; border-left: 5px solid #3498db; border-radius: 5px; line-height: 1.4; }
+        .mcq-item { 
+            background: #fff; border: 2px solid #dee2e6; margin-bottom: 8px; 
+            border-radius: 10px; font-weight: 500; font-size: 14px; transition: 0.2s; padding: 0;
+        }
+        .mcq-item:hover { border-color: #3498db; }
+        .mcq-item label { display: flex; align-items: center; width: 100%; padding: 12px; cursor: pointer; margin: 0; box-sizing: border-box; }
+        .mcq-item input[type="checkbox"] { margin-right: 12px; width: 18px; height: 18px; cursor: pointer; }
+
+        /* Buttons */
+        .btn-group { display: flex; gap: 10px; margin-top: 20px; flex-direction: column; }
+        button.action-btn { 
+            width: 100%; 
+            padding: 14px; 
+            border: none; 
+            border-radius: 8px; 
+            cursor: pointer; 
+            font-weight: bold; 
+            font-size: 15px; 
+        }
+        .check-btn { background: #27ae60; color: white; }
+        .reset-btn { background: #6c757d; color: white; }
+        
+        #message { margin-top: 15px; text-align: center; font-weight: bold; font-size: 16px; min-height: 25px; line-height: 1.3; }
+        .correct { color: #27ae60; }
+        .wrong { color: #e74c3c; }
+        .warning { color: #d35400; }
+
+        @media (min-width: 600px) {
+            .btn-group { flex-direction: row; }
+            .tab-btn { flex-grow: 0; }
+            h2 { font-size: 24px; }
+            .step-item { padding: 15px; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>Counselling Techniques Study Tool</h2>
+    <p class="sub-title">පහතින් මාතෘකාවක් තෝරා පියවරවල් නිවැරදි පිළිවෙළට සකසන්න හෝ නිවැරදි පිළිතුරු තෝරන්න.</p>
+
+    <div class="tab-group">
+        <div class="tab-btn active" onclick="loadCategory('PersonCentered_Suitable_MCQ')">Person Centered සුදුසු අවස්ථා (MCQ)</div>
+        
+        <div class="tab-btn" onclick="loadCategory('PersonCentered_MCQ')">පුද්ගල කේන්ද්‍රීය ක්‍රම (MCQ)</div>
+        <div class="tab-btn" onclick="loadCategory('Problem_Solving_MCQ')">ගැටළු විසඳීමේ කුසලතා (MCQ)</div>
+        <div class="tab-btn" onclick="loadCategory('Countering_Rules_MCQ')">Countering නීති (MCQ)</div>
+        <div class="tab-btn" onclick="loadCategory('Imagination_Steps')">පරිකල්පන අභ්‍යාසය</div>
+        <div class="tab-btn" onclick="loadCategory('LogoTherapy_Steps')">Logo Therapy පියවර</div>
+        <div class="tab-btn" onclick="loadCategory('LogoTherapy_Worlds_MCQ')">Logo Therapy ලෝක 3 (MCQ)</div>
+        <div class="tab-btn" onclick="loadCategory('LogoTherapy_Step3_MCQ')">Logo Therapy ලක්ෂණ (MCQ)</div>
+        <div class="tab-btn" onclick="loadCategory('BasicSkills')">Basic Counselling Skills</div>
+        <div class="tab-btn" onclick="loadCategory('Psychoanalytic_MCQ')">මනෝ විශ්ලේෂණවාදී (MCQ)</div>
+        <div class="tab-btn" onclick="loadCategory('FreeAssociation')">නිදහස් සංඝටනය</div>
+        <div class="tab-btn" onclick="loadCategory('BehaviorModification')">චර්යා හැඩගැන්වීම</div>
+        <div class="tab-btn" onclick="loadCategory('CBT_Techniques_MCQ')">ප්‍රජානන චර්යා ක්‍රම (CBT)</div>
+        <div class="tab-btn" onclick="loadCategory('SR')">SR පියවර</div>
+        <div class="tab-btn" onclick="loadCategory('SR_Frequency_MCQ')">SR වාර ගණන (MCQ)</div>
+        <div class="tab-btn" onclick="loadCategory('SR_Instructions_MCQ')">SR උපදෙස් (MCQ)</div>
+        <div class="tab-btn" onclick="loadCategory('SR_Benefits_MCQ')">SR ප්‍රතිලාභ (MCQ)</div>
+        <div class="tab-btn" onclick="loadCategory('SR_Suitable_MCQ')">SR සුදුසු තත්ත්ව (MCQ)</div>
+        <div class="tab-btn" onclick="loadCategory('SR_Unsuitable_MCQ')">SR නුසුදුසු තත්ත්ව (MCQ)</div>
+        <div class="tab-btn" onclick="loadCategory('DMR')">DMR පියවර</div>
+        <div class="tab-btn" onclick="loadCategory('DMR_Stages')">DMR අවධි 5 (Stages)</div>
+        <div class="tab-btn" onclick="loadCategory('DMR_Suitable_MCQ')">DMR ප්‍රතිලාභ/සුදුසු (MCQ)</div>
+        <div class="tab-btn" onclick="loadCategory('DMR_Unsuitable_MCQ')">DMR නොකළ යුතු අය (MCQ)</div>
+        <div class="tab-btn" onclick="loadCategory('DMR_Locations_MCQ')">DMR ස්ථාන (MCQ)</div>
+        <div class="tab-btn" onclick="loadCategory('SD')">SD පියවර 8</div>
+        <div class="tab-btn" onclick="loadCategory('SD_Suitable_MCQ')">SD සුදුසු තත්ත්ව (MCQ)</div>
+        <div class="tab-btn" onclick="loadCategory('SUD_Dog')">SUD - බල්ලෙකුට ඇති බිය</div>
+        <div class="tab-btn" onclick="loadCategory('ThoughtStopping')">Thought Stopping</div>
+        <div class="tab-btn" onclick="loadCategory('Countering')">Countering Techniques</div>
+        <div class="tab-btn" onclick="loadCategory('Countering_Example')">Countering (1 සිට 5)</div>
+        <div class="tab-btn" onclick="loadCategory('Countering_MCQ')">Countering ලක්ෂණ (MCQ)</div>
+        <div class="tab-btn" onclick="loadCategory('REBT')">REBT (ABCDEF)</div>
+    </div>
+
+    <ul id="sortable-list"></ul>
+    
+    <div id="mcq-container"></div>
+
+    <div class="btn-group">
+        <button class="action-btn check-btn" onclick="checkAnswer()">පිළිතුර පරීක්ෂා කරන්න ✅</button>
+        <button class="action-btn reset-btn" onclick="shuffleAndLoad()">නැවත මුල සිට 🔄</button>
+    </div>
+
+    <div id="message"></div>
+</div>
+
+<audio id="tts-audio" style="display:none;"></audio>
+
+<script>
+    const data = {
+        // අලුතින් එකතු කළ Person Centered - Suitable Conditions MCQ
+        'PersonCentered_Suitable_MCQ': {
+            type: 'mcq',
+            question: "සේවාලාභී/පුද්ගල කේන්ද්‍රීය ප්‍රතිකාරය (Person Centered Therapy) උපකාරී වන ගැටළු හෝ අවස්ථා තෝරන්න:",
+            options: [
+                { text: "කාංසාව (Anxiety) සහ විසාදය (Depression)", correct: true },
+                { text: "ඩිමෙන්ශියා (Dementia) සහ ක්ලමථය (Stress)", correct: true },
+                { text: "පශ්චාත් ව්‍යසන ක්ලමථය (PTSD)", correct: true },
+                { text: "පෞරුෂ ආබාධ (Personality Disorder)", correct: true },
+                { text: "අනවශ්‍ය ගැබ් ගැනීම් (Unwanted pregnancies)", correct: true },
+                { text: "තමන් ආදරය කරන කෙනෙකු වෙන්වීම", correct: true },
+                { text: "අපස්මාරය (Epilepsy)", correct: false },
+                { text: "භින්නෝන්මාදය (Schizophrenia)", correct: false }
+            ]
+        },
+        'PersonCentered_MCQ': {
+            type: 'mcq',
+            question: "පුද්ගල කේන්ද්‍රීය ක්‍රමශිල්ප (Person Centered Techniques) වලට අයත් මූලික කුසලතා 03 සහ උපදේශකයාගේ ලක්ෂණ තෝරන්න:",
+            options: [
+                { text: "අව්‍යාජත්වය හා සමානාත්මතාවය (Genuineness & Congruence)", correct: true },
+                { text: "කොන්දේසි විරහිත ධනාත්මක සැලකිල්ල (Unconditional positive regard)", correct: true },
+                { text: "සහානුභූතික අවබෝධය (Empathic Understanding)", correct: true },
+                { text: "විනිශ්චය නොවන බව (Non-Judgmental)", correct: true },
+                { text: "විනිශ්චය කිරීම / වැරදි සෙවීම (Judgmental)", correct: false },
+                { text: "කොන්දේසි සහිතව සැලකීම (Conditional regard)", correct: false }
+            ]
+        },
+        'Problem_Solving_MCQ': {
+            type: 'mcq',
+            question: "ගැටළු විසඳීමේ ක්‍රමශිල්ප (Problem Solving Techniques) යටතේ සංවර්ධනය කරන කුසලතා තෝරන්න:",
+            options: [
+                { text: "සමාජ කුසලතා (Social skills)", correct: true },
+                { text: "තීරණ ගැනීමේ කුසලතා (Decision making skills)", correct: true },
+                { text: "ගැටුම් නිරාකරණය කිරීමේ කුසලතා (Conflict resolution skills)", correct: true },
+                { text: "ස්ථිර බව / ආත්ම ප්‍රකාශනය (Assertiveness)", correct: true },
+                { text: "මෝහනය වීමේ කුසලතා (Hypnotic skills)", correct: false },
+                { text: "අනුක්‍රමික විසංවේදනය (Systematic Desensitization)", correct: false }
+            ]
+        },
+        'Countering_Rules_MCQ': {
+            type: 'mcq',
+            question: "Countering Techniques (ප්‍රතිවිරුද්ධ තර්ක ගොඩනැගීම) සම්බන්ධ නිවැරදි නීති සහ කරුණු තෝරන්න:",
+            options: [
+                { text: "අවම වශයෙන් සති 03ක් වත් SR හෝ DMR පුහුණු කර තිබිය යුතුය.", correct: true },
+                { text: "අතාර්කික සිතුවිල්ලට එරෙහිව අදහස් 05ක් ලිවිය යුතුය.", correct: true },
+                { text: "වාක්‍ය කෙටි විය යුතු අතර සරල භාෂාවක් භාවිතා කළ යුතුය.", correct: true },
+                { text: "මෙය ලිවීමට සේවාලාභියාට අවශ්‍ය ආධාරය චිකිත්සකවරයා ලබාදිය යුතුය.", correct: true },
+                { text: "පළමු දිනයේම මෙම ප්‍රතිකාරය ආරම්භ කළ යුතුය.", correct: false },
+                { text: "සංකීර්ණ වචන හා දිගු වාක්‍ය භාවිතා කළ යුතුය.", correct: false }
+            ]
+        },
+        'Imagination_Steps': [
+            "01. ඇස් පියාගත යුතුය.",
+            "02. ගැඹුරු හුස්ම ගැනීම් 3ක් (DB ///) සිදු කිරීම.",
+            "03. සේවාලාභියාගේ මනස සුන්දර ස්ථානයකට රැගෙන යා යුතුය (ප්‍රතිකාරවරයාගේ වචන ඔස්සේ).",
+            "04. ගැඹුරු හුස්ම ගැනීම් 3ක් (DB ///) සමඟ අභ්‍යාසය අවසන් කළ යුතුයි."
+        ],
+        'LogoTherapy_Steps': [
+            "<strong>01. පළමු පියවර: හිස්බව හඳුනාගැනීම</strong><small>සේවාලාභියාට තම ජීවිතයේ ඇති හිස්බව (Existential vacuum) සහ අර්ථයක් නොමැතිකම අවබෝධ කරගැනීමට ඉඩ සැලසීම.</small>",
+            "<strong>02. දෙවන පියවර: අර්ථය සෙවීමට යොමු කිරීම</strong><small>ජීවිතයේ අර්ථය (Meaning of life) සොයාගැනීම සඳහා සේවාලාභියාව යොමු කිරීම.</small>",
+            "<strong>03. තෙවන පියවර: බලගැන්වීම සහ වගකීම් දීම</strong><small>සේවාලාභියාට බලාපොරොත්තු (Giving hopes), ශක්තිය (energy), මගපෙන්වීම (lights) හා වගකීම් (Responsibilities) ලබා දීම.</small>",
+            "<strong>04. සිව්වන පියවර: නව ජීවිතයකට මුහුණ දීම</strong><small>නව අර්ථයක් සහ වගකීමක් සහිතව අනාගතයට සාර්ථකව මුහුණ දීමට සැලැස්වීම.</small>"
+        ],
+        'LogoTherapy_Worlds_MCQ': {
+            type: 'mcq',
+            question: "සංදෘෂ්ටිකවාදී ක්‍රමශිල්පයට අයත් 'අර්ථ ප්‍රතිකාරයේ' (Logo Therapy) සඳහන් වන ප්‍රධාන මානයන් / ලෝක 3 (Dimensions) තෝරන්න:",
+            options: [
+                { text: "අන්තර් පුද්ගල සම්බන්ධතා ලෝකය", correct: true },
+                { text: "ජීව විද්‍යාත්මක ලෝකය", correct: true },
+                { text: "අධ්‍යාත්මික ලෝකය", correct: true },
+                { text: "භෞතික සම්පත් ලෝකය", correct: false },
+                { text: "තාක්ෂණික හා සමාජීය ලෝකය", correct: false }
+            ]
+        },
+        'LogoTherapy_Step3_MCQ': {
+            type: 'mcq',
+            question: "අර්ථ ප්‍රතිකාරයේ (Logo Therapy) 'තෙවන පියවරට' අයත් ලක්ෂණ තෝරන්න:",
+            options: [
+                { text: "Giving hopes (බලාපොරොත්තු දීම)", correct: true },
+                { text: "Giving energy (ශක්තිය දීම)", correct: true },
+                { text: "Giving lights (ආලෝකය / මගපෙන්වීම දීම)", correct: true },
+                { text: "Responsibilities (වගකීම් පෙන්වා දීම)", correct: true },
+                { text: "Giving advice (අවවාද දීම)", correct: false },
+                { text: "Sympathy (අනුකම්පාව දැක්වීම)", correct: false }
+            ]
+        },
+        'BasicSkills': [
+            "<strong>01. යොමුවීමේ චර්යාව (Eye Contact)</strong><small>ඇස් සම්බන්ධතාවය තබා ගත යුතුය, කෙලින්ම ඇස් දිහා බලාගෙන කතා කිරීම.</small>",
+            "<strong>02. සක්‍රියව සවන්දීම සහ අවබෝධය (Active Listening)</strong><small>ඇහුන්කන්දීම කියන කතාව අඩුම මුල් විනාඩි 20 වැදගත් වේ.</small>",
+            "<strong>03. සහානුභූතික ප්‍රතිචාර (Empathic Responses)</strong><small>අනෙක් කෙනාගේ දුක සහ තත්ත්වය තේරුම් ගැනීම. (උදා: ඔයාට වගේ මගේ අඳුරන යාලුවෙකුටත් ඔහොම වුනා මට තේරෙනවා ඒක)</small>",
+            "<strong>04. ප්‍රතිරාමුකරණය (Paraphrasing)</strong><small>Client තේරුම් ගැනීම සහ තව විස්තර කර පැහැදිලි කිරීම. (උදා: ඒ කියන්නේ මේක නේද ඔයා කිව්වේ)</small>",
+            "<strong>05. ප්‍රශ්න කිරීම (Questioning)</strong><small>බාධා නොවන ලෙස ප්‍රශ්න කිරීම.</small>",
+            "<strong>06. එදිරිසංවාද (Confrontation)</strong><small>මිත්‍රශිලී එදිරිසංවාදය / වැරැද්දක් පෙන්වා දීම / අතාර්තික සිතුවිලි වෙනස් කිරීම. (උදා: ඉතින් ඔයාට ආයේ කරන්න පුලුවන්නේ ඒකට වයස බාධාවක් කියලා කවුද කිව්වේ?)</small>",
+            "<strong>07. ලුහුඩු කරණය / සම්පිණ්ඩනය (Summarization)</strong><small>එයාගේ කතාව කෙටි කරලා (සාරාංශයක්) හරියටම දැනගන්න කිව්ව දේ තහවුරු කිරීම.</small>",
+            "<strong>08. විශ්ලේෂණය හා අර්ථකථනය (Analysis and Interpretation)</strong><small>Key Points ලියාගන්නවා සහ narrow down කිරීම.</small>",
+            "<strong>09. නිගමනය (Conclusions)</strong><small>අවසන් නිගමන වලට පිවිසීම.</small>",
+            "<strong>10. විකල්ප ගවේෂණය (Explore Options)</strong><small>Possible alternatives විකල්ප වලින් වඩා සූදුසු එක තේරීම.</small>",
+            "<strong>11. යොමු කිරීම (Referral)</strong><small>අදාල කෙනා වෙත යොමු කිරීම (උදා: Depression, Anxiety වැනි තත්ත්ව වලදී).</small>"
+        ],
+        'Psychoanalytic_MCQ': {
+            type: 'mcq',
+            question: "පහත දැක්වෙන ඒවායින් 'මනෝ විශ්ලේෂණවාදී ක්‍රම ශිල්ප' (Psychoanalytic Techniques) තෝරන්න (පිළිතුරු කිහිපයක් තිබිය හැක):",
+            options: [
+                { text: "මෝහන ප්‍රතිකාරය (Hypnotism)", correct: true },
+                { text: "නිදහස් සංඝටනය (Free Association)", correct: true },
+                { text: "මනෝරංගනය (Group Therapy)", correct: true },
+                { text: "ප්‍රතිරාමුකරණය (Paraphrasing)", correct: false },
+                { text: "සහානුභූතික ප්‍රතිචාර (Empathic Responses)", correct: false }
+            ]
+        },
+        'FreeAssociation': [
+            "01. පහසු ඉරියව්වකින් අසුන් ගන්වා හැඩගැන්වීම",
+            "02. SR (Simple Relaxation) ලබාදීම",
+            "03. චිකිත්සකවරයා සේවාලාභියාගෙන් ඈත් වී සිටීම",
+            "04. කතාව කැමති තැනකින් ආරම්භ කරන ලෙස සේවාලාභියාට දැනුවත් කිරීම",
+            "05. චිකිත්සකවරයා කතා නොකර සේවාලාභියා කියන දේට පමණක් ඇහුම්කන් දීම",
+            "06. ඒ අතර අමුතු තොරතුරු සහ විශේෂයෙන්ම සේවාලාභියා කතාව නතර කරන තැන් සටහන් කරගැනීම"
+        ],
+        'BehaviorModification': [
+            "01. නව චර්යාවන් වර්ධනය කරන්න (Develop)",
+            "02. ස්ථාපිත චර්යාවන් පවත්වා ගන්න (Maintain)",
+            "03. චර්යාව ශක්තිමත් කරන්න (Strengthen)",
+            "04. නුසුදුසු චර්යාව නවත්වන්න (Stop)",
+            "05. චිත්තවේගීය හැසිරීම වෙනස් කරන්න (Modify)"
+        ],
+        'CBT_Techniques_MCQ': {
+            type: 'mcq',
+            question: "පහත දැක්වෙන ඒවායින් 'ප්‍රජානන චර්යා ක්‍රම ශිල්ප' (Cognitive Behavioral Techniques) තෝරන්න (පිළිතුරු කිහිපයක් තිබිය හැක):",
+            options: [
+                { text: "SR සහ DMR (සංයම අභ්‍යාස)", correct: true },
+                { text: "අනුක්‍රමික විසංවේදනය (SD - Systematic Desensitization)", correct: true },
+                { text: "සිතුවිලි පාලනය කිරීමේ ක්‍රම (Thought Stopping / Rubber band)", correct: true },
+                { text: "එදිරිසංවාදය (Confrontation) සහ Countering Technique", correct: true },
+                { text: "Token Economy සහ Role Playing", correct: true },
+                { text: "මෝහන ප්‍රතිකාරය (Hypnotism)", correct: false },
+                { text: "නිදහස් සංඝටනය (Free Association)", correct: false }
+            ]
+        },
+        'SR_Frequency_MCQ': {
+            type: 'mcq',
+            question: "ගැටලුවේ උග්‍රතාවය අනුව දිනකට SR අභ්‍යාසය කළ යුතු වාර ගණන නිවැරදිව තෝරන්න:",
+            options: [
+                { text: "සරල මට්ටමේ (Mild Level) ගැටලුවක් - දිනකට 02 වරක් SR", correct: true },
+                { text: "උග්‍ර මට්ටමේ (Severe Level) ගැටලුවක් - දිනකට 03 වරක් SR", correct: true },
+                { text: "දිගු කාලීන (Long Term) ප්‍රතිකාර වලදී - දිනකට 05 වරක් SR", correct: true },
+                { text: "සරල මට්ටමේ (Mild Level) ගැටලුවක් - දිනකට 05 වරක් SR", correct: false },
+                { text: "උග්‍ර මට්ටමේ (Severe Level) ගැටලුවක් - දිනකට 01 වරක් SR", correct: false }
+            ]
+        },
+        'SR_Instructions_MCQ': {
+            type: 'mcq',
+            question: "SR (Simple Relaxation) අභ්‍යාසයට පෙර සහ අතරතුර පිළිපැදිය යුතු උපදෙස් තෝරන්න:",
+            options: [
+                { text: "සැහැල්ලු ඇඳුමක් භාවිත කිරීම", correct: true },
+                { text: "කණ්ණාඩි, අත්ඔරලෝසු සහ සපත්තු ගැලවීම", correct: true },
+                { text: "නිශ්ශබ්ද පරිසරයක් තෝරා ගැනීම", correct: true },
+                { text: "පහසුවෙන් වාඩි වී හෝ හාන්සි වී සිටීම", correct: true },
+                { text: "අපහසුතාවයක් ඇතිවුවහොත් මහපට ඇඟිල්ල එසවීම", correct: true },
+                { text: "පානයන් (බීම වර්ග) භාවිත කිරීම", correct: false },
+                { text: "ශබ්ද නඟා කතා කරමින් අභ්‍යාසය කිරීම", correct: false }
+            ]
+        },
+        'SR_Benefits_MCQ': {
+            type: 'mcq',
+            question: "සරල සංයම අභ්‍යාසයේ (SR) ප්‍රයෝජන / ප්‍රතිලාභ තෝරන්න (පිළිතුරු කිහිපයක් තිබිය හැක):",
+            options: [
+                { text: "ශරීරයේ ප්‍රතිශක්තිය වැඩිවීම", correct: true },
+                { text: "සුවදායි නින්දක් ලබාගත හැකි වීම", correct: true },
+                { text: "අන්තර්පුද්ගල සම්බන්ධතා ශක්තිමත් වීම", correct: true },
+                { text: "මාංශ පේශි වේදනාවන් දුරු වීම", correct: true },
+                { text: "ශරීරයේ හිතකර හෝමෝන වර්ධනය වීම", correct: true },
+                { text: "මතකයේ ගැටළු දුරු වීම", correct: true },
+                { text: "ඖෂධ භාවිතය සම්පූර්ණයෙන්ම නැවැත්විය හැකි වීම", correct: false },
+                { text: "සිතුවිලි සමඟ තර්ක කිරීම (Debating)", correct: false }
+            ]
+        },
+        'SR_Suitable_MCQ': {
+            type: 'mcq',
+            question: "SR (Simple Relaxation) අභ්‍යාසය ලබා දීම සුදුසු (කළ හැකි) තත්ත්වයන් තෝරන්න:",
+            options: [
+                { text: "මානසික ආතතිය සහ කාංසාව (Stress & Anxiety)", correct: true },
+                { text: "සුළු මට්ටමේ විසාදය (Mild Depression)", correct: true },
+                { text: "නින්ද නොයාම සහ භීතිකා (Insomnia & Phobia)", correct: true },
+                { text: "OCD තත්ත්වයන්", correct: true },
+                { text: "PTSD - Flash Back", correct: false },
+                { text: "Schizophrenia (Psychotic)", correct: false },
+                { text: "Autism / ADHD", correct: false },
+                { text: "අපස්මාරය (Epilepsy)", correct: false }
+            ]
+        },
+        'SR_Unsuitable_MCQ': {
+            type: 'mcq',
+            question: "SR (Simple Relaxation) අභ්‍යාසය ලබා දීම නුසුදුසු (නොකළ යුතු) තත්ත්වයන් තෝරන්න:",
+            options: [
+                { text: "PTSD - Flash Back", correct: true },
+                { text: "Schizophrenia වැනි Psychotic තත්ත්ව", correct: true },
+                { text: "Autism / ADHD", correct: true },
+                { text: "අපස්මාරය (Epilepsy)", correct: true },
+                { text: "Down Syndrome", correct: true },
+                { text: "මානසික ආතතිය (Stress)", correct: false },
+                { text: "සුළු මට්ටමේ විසාදය (Mild Depression)", correct: false },
+                { text: "ලිංගික සහ පෞරුෂ ගැටළු", correct: false }
+            ]
+        },
+        'SR': [
+            "01. සුවපහසු ඉරියව්වකින් ඉඳගන්න (ශරීරයේ මාංශ පේශි සැහැල්ලු කරන්න)",
+            "02. ඇස් පියාගන්න, පෙනෙන අන්ධකාරයට සිත යොමු කරන්න",
+            "03. ගැඹුරු හුස්ම ගැනීම් 3ක් (DB ///)",
+            "04. විනාඩි 10ක් සරල ආශ්වාස ප්‍රශ්වාසයට සිත යොමු කිරීම",
+            "05. නැවත ගැඹුරු හුස්ම ගැනීම් 3ක් (DB ///)",
+            "06. අභ්‍යාසය නතර කරන්න"
+        ],
+        'DMR': [
+            "<strong>SR (Simple Relaxation) පියවර</strong>",
+            "<strong>Psycho Education ලබාදීම</strong>",
+            "<strong>Deep Breathe (DB ///) ආරම්භය</strong>",
+            "<strong>1 කොටස: නළල, හකු, තොල්, බෙල්ල</strong>",
+            "<strong>Deep Breathe (DB ///) - 1 කොටස අවසාන</strong>",
+            "<strong>2 කොටස: දෙඅත්ල, බාහු, උරපතු, යටිබඩ</strong>",
+            "<strong>Deep Breathe (DB ///) - 2 කොටස අවසාන</strong>",
+            "<strong>3 කොටස: යටි පතුල් සහ කලවා</strong>",
+            "<strong>Deep Breathe (DB ///) - 3 කොටස අවසාන</strong>",
+            "<strong>මුළු ශරීරයටම (3 වතාවක්)</strong>",
+            "<strong>අවසාන Deep Breathe (DB ///)</strong>"
+        ],
+        'DMR_Stages': [
+            "01. පේශිය ක්‍රම ක්‍රමයෙන් දැඩි කරන්න",
+            "02. තවත් දැඩිකොට අල්ලා ගන්න",
+            "03. තවත් දැඩි කරන්න (දැනෙන වේදනාව කෙරෙහි සිත යොමු කරන්න)",
+            "04. ක්‍රම ක්‍රමයෙන් ලිහිල් කරන්න",
+            "05. දැනෙන සහනය භුක්ති විඳින්න"
+        ],
+        'DMR_Suitable_MCQ': {
+            type: 'mcq',
+            question: "DMR (ගැඹුරු සංයම අභ්‍යාසය) ලබා දිය යුතු අවස්ථා / ප්‍රතිලාභ තෝරන්න:",
+            options: [
+                { text: "ක්ලමථය (Stress) සහ කාංසාව (Anxiety)", correct: true },
+                { text: "වේදනා සහනය (Pain relief)", correct: true },
+                { text: "වඩා හොඳ නින්දක් ලබාගැනීමට", correct: true },
+                { text: "රුධිර පීඩනය පාලනය කිරීමට", correct: true },
+                { text: "ආහාර ජීර්ණය වැඩි දියුණු කිරීමට", correct: true },
+                { text: "වඩා හොඳ මනෝභාවයක් ඇතිකර ගැනීමට", correct: true },
+                { text: "මෑතකදී කළ ශල්‍යකර්ම වල වේදනා අඩු කිරීමට", correct: false },
+                { text: "අපස්මාරය (Epilepsy) සුව කිරීමට", correct: false }
+            ]
+        },
+        'DMR_Unsuitable_MCQ': {
+            type: 'mcq',
+            question: "DMR අභ්‍යාසය නොකළ යුතු (නුසුදුසු) අය තෝරන්න:",
+            options: [
+                { text: "ගර්භණී මව්වරුන් (Pregnant)", correct: true },
+                { text: "හෘද රෝගීන් (Heart patients)", correct: true },
+                { text: "මෑත කාලයේ ශල්‍යකර්ම (Surgery) කළ අය", correct: true },
+                { text: "කාංසාව (Anxiety) ඇති අය", correct: false },
+                { text: "රුධිර පීඩනය පාලනය කළ යුතු අය", correct: false },
+                { text: "වේදනා සහනයක් අවශ්‍ය අය", correct: false }
+            ]
+        },
+        'DMR_Locations_MCQ': {
+            type: 'mcq',
+            question: "DMR අභ්‍යාසයේදී මාංශ පේශි තද කර ලිහිල් කරන නිවැරදි ස්ථාන (ශරීර කොටස්) තෝරන්න:",
+            options: [
+                { text: "නළලේ මාංශ පේශි", correct: true },
+                { text: "හනුව සහ තොල්", correct: true },
+                { text: "බෙල්ලේ පේශි", correct: true },
+                { text: "දෙඅත්ල සහ බාහු", correct: true },
+                { text: "උරහිස් සහ යටිබඩ", correct: true },
+                { text: "යටිපතුල්", correct: true },
+                { text: "හෘදය වස්තුව (Heart)", correct: false },
+                { text: "අක්මාව සහ වකුගඩු", correct: false }
+            ]
+        },
+        'SD_Suitable_MCQ': {
+            type: 'mcq',
+            question: "SD (අනුක්‍රමික විසංවේදනය) මගින් ප්‍රතිකාර කළ හැකි සුදුසු රෝගී තත්ත්ව තෝරන්න (පිළිතුරු කිහිපයක් තිබිය හැක):",
+            options: [
+                { text: "භීතිකා (Phobia)", correct: true },
+                { text: "කාංසා අනුමානා (Anxiety Disorder)", correct: true },
+                { text: "පශ්චාත් ව්‍යසන ක්ලමථය (PTSD)", correct: true },
+                { text: "අපස්මාරය (Epilepsy)", correct: false },
+                { text: "Schizophrenia වැනි තත්ත්ව", correct: false },
+                { text: "විසාදය (Depression)", correct: false }
+            ]
+        },
+        'SD': [
+            "<strong>01. ප්‍රතිකාරය පිළිබඳ දැනුවත් කිරීම (Psychoeducation)</strong><small>සේවාලාභියාට ගැටලුව සහ ප්‍රතිකාර ක්‍රමය පැහැදිලි කිරීම.</small>",
+            "<strong>02. සංයම අභ්‍යාස පුහුණු කිරීම</strong><small>ගැඹුරු මාංශ පේශි සංයම අභ්‍යාසය (DMR) හෝ සරල සංයම අභ්‍යාසය (SR) පුහුණු කිරීම.</small>",
+            "<strong>03. බිය උපදවන අවස්ථා පෙළගැස්වීම (Hierarchy)</strong><small>අඩුම බියේ සිට වැඩිම බිය දක්වා අවස්ථා ලැයිස්තුවක් සැකසීම.</small>",
+            "<strong>04. SUD මාපකය හඳුන්වා දීම</strong><small>Subjective Units of Distress (0-100) මාපකය ගැන පැහැදිලි කිරීම.</small>",
+            "<strong>05. පරිකල්පනය ආරම්භ කිරීම (Imagination)</strong><small>සැහැල්ලු වී, ලැයිස්තුවේ අඩුම බිය ඇති අවස්ථාව මනසින් දැකීමට සැලැස්වීම.</small>",
+            "<strong>06. කාංසාව සංඥා කිරීම</strong><small>පරිකල්පනය අතරතුර කාංසාව ඇති වුවහොත් ඇඟිල්ලක් ඔසවා සංඥා කිරීමට පැවසීම.</small>",
+            "<strong>07. නැවත සැහැල්ලු වීම (Relaxation)</strong><small>කාංසාව ආ වහාම පරිකල්පනය නතර කර, නැවත සංයම අභ්‍යාසයේ නිරත වීම.</small>",
+            "<strong>08. පියවරෙන් පියවර ඉදිරියට යාම</strong><small>මෙලෙස ලැයිස්තුවේ ඉහළම අවස්ථාව දක්වා කාංසාවෙන් තොරව මුහුණ දීමට සැලැස්වීම.</small>"
+        ],
+        'SUD_Dog': [
+            "<strong>01. බල්ලෙකුගේ කාටූනයක් හෝ සෙල්ලම් බඩුවක් බැලීම (SUD: 10)</strong>",
+            "<strong>02. බල්ලෙකුගේ සැබෑ පින්තූරයක් දෙස බැලීම (SUD: 20)</strong>",
+            "<strong>03. බල්ලෙකු සිටින වීඩියෝවක් නැරඹීම (SUD: 30)</strong>",
+            "<strong>04. ජනේලයකින් ඈත සිටින බල්ලෙකු දෙස බැලීම (SUD: 40)</strong>",
+            "<strong>05. ආරක්ෂිත වැටකින් එපිට සිටින බල්ලෙකු අසලට යාම (SUD: 50)</strong>",
+            "<strong>06. කූඩු කර ඇති බල්ලෙකු අසලටම යාම (SUD: 60)</strong>",
+            "<strong>07. ගැටගසා ඇති කුඩා බලු පැටවෙකුට ළං වීම (SUD: 70)</strong>",
+            "<strong>08. කුඩා බලු පැටවෙකු ස්පර්ශ කිරීම (SUD: 80)</strong>",
+            "<strong>09. ගැටගසා ඇති ලොකු බල්ලෙකු අසලටම වී සිටීම (SUD: 90)</strong>",
+            "<strong>10. සාමකාමී ලොකු බල්ලෙකු සම්පූර්ණයෙන් සුරතල් කිරීම (SUD: 100)</strong>"
+        ],
+        'ThoughtStopping': [
+            "<strong>කරදරකාරී සිතුවිල්ල මනසට පැමිණීමට ඉඩ හැරීම</strong>",
+            "<strong>සිතුවිල්ල එන විටම ශබ්ද නගා 'STOP' (නවතින්න) යැයි පැවසීම</strong>",
+            "<strong>ක්‍රමයෙන් ශබ්ද නොනගා මනසින් පමණක් 'STOP' යැයි සිතීම</strong>",
+            "<strong>Rubber band ක්‍රමය වැනි යෙදුම් මගින් සිතුවිල්ල තවදුරටත් පාලනය කිරීම</strong>"
+        ],
+        'Countering': [
+            "<strong>සේවාලාභියාගේ අතාර්කික හෝ සෘණාත්මක සිතුවිල්ල හඳුනා ගැනීම</strong>",
+            "<strong>එම සිතුවිල්ල සනාථ කිරීමට ඇති සාක්ෂි විමසා බැලීම</strong>",
+            "<strong>එම සිතුවිල්ලට එරෙහිව තර්ක (Counter-arguments) ගොඩනැගීම</strong>",
+            "<strong>වඩාත් යථාර්ථවාදී, සෞඛ්‍ය සම්පන්න අදහසක් ආදේශ කිරීම</strong>",
+            "<strong>නව සිතුවිල්ල නැවත නැවත මෙනෙහි කර තහවුරු කර ගැනීම</strong>"
+        ],
+        'Countering_Example': [
+            "<strong>01. 'මට මේ විභාගය අනිවාර්යයෙන්ම ෆේල් වෙයි' යන සෘණාත්මක සිතුවිල්ල මුලින්ම හඳුනාගැනීම</strong>",
+            "<strong>02. 'මම මේ විෂය සඳහා කොතරම් දුරට පාඩම් කරලා තියෙනවද?' කියා සෘණාත්මක සිතුවිල්ලට ඇති සාක්ෂි විමසීම</strong>",
+            "<strong>03. 'මම කලින් වාර විභාගයත් පාස් වුණා, මට බැරිකමක් නැහැ' කියා එම සිතුවිල්ලට එරෙහිව තර්ක කිරීම</strong>",
+            "<strong>04. 'මට මේක සමත් වෙන්න පුළුවන්' යන යථාර්ථවාදී හා ධනාත්මක අදහස මනසට ආදේශ කිරීම</strong>",
+            "<strong>05. 'මම හොඳින් සූදානම්, මට මේක සමත් වෙන්න පුළුවන්' යන නව සිතුවිල්ල මෙනෙහි කරමින් විභාගයට මුහුණ දීම</strong>"
+        ],
+        'Countering_MCQ': {
+            type: 'mcq',
+            question: "Countering (ප්‍රතිවිරුද්ධ තර්ක ගොඩනැගීමේ) තාක්ෂණයේ නිවැරදි ලක්ෂණ තෝරන්න (පිළිතුරු කිහිපයක් තිබිය හැක):",
+            options: [
+                { text: "සරල වීම (Simple)", correct: true },
+                { text: "කෙටි වීම (Concise)", correct: true },
+                { text: "සංකීර්ණ වීම (Complex)", correct: false },
+                { text: "යථාර්ථවාදී වීම (Realistic)", correct: true },
+                { text: "දිගු වීම (Lengthy)", correct: false }
+            ]
+        },
+        'REBT': [
+            "<strong>A - Activating Event (සිදුවීම)</strong>",
+            "<strong>B - Belief (විශ්වාසය / අදහස)</strong>",
+            "<strong>C - Consequence (ප්‍රතිඵලය - චිත්තවේගීය/චර්යාත්මක)</strong>",
+            "<strong>D - Debating (තර්ක කිරීම / ප්‍රශ්න කිරීම)</strong>",
+            "<strong>E - Effecting (ප්‍රතිඵලදායී නව අදහස)</strong>",
+            "<strong>F - New Feeling (නව හැඟීම)</strong>"
+        ]
+    };
+
+    let currentCategory = 'PersonCentered_Suitable_MCQ'; 
+    const listElement = document.getElementById("sortable-list");
+    const mcqContainer = document.getElementById("mcq-container");
+    
+    let sortable = new Sortable(listElement, { 
+        animation: 150, 
+        ghostClass: 'sortable-ghost',
+        delay: 100, 
+        delayOnTouchOnly: true, 
+        touchStartThreshold: 3 
+    });
+
+    function playVoice(textToSpeak) {
+        try {
+            const audio = document.getElementById('tts-audio');
+            const encodedText = encodeURIComponent(textToSpeak);
+            const url = `https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=si&q=${encodedText}`;
+            
+            audio.src = url;
+            audio.play();
+        } catch (e) {
+            console.error("Audio playback failed", e);
+        }
+    }
+
+    function loadCategory(cat) {
+        currentCategory = cat;
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.classList.remove('active');
+            if(btn.getAttribute('onclick').includes(cat)) {
+                btn.classList.add('active');
+            }
+        });
+        shuffleAndLoad();
+    }
+
+    function shuffleAndLoad() {
+        const catData = data[currentCategory];
+        document.getElementById("message").innerText = "";
+        
+        if (Array.isArray(catData)) {
+            listElement.style.display = "block";
+            mcqContainer.style.display = "none";
+            listElement.innerHTML = "";
+            
+            let items = [...catData];
+            items.sort(() => Math.random() - 0.5); 
+            
+            items.forEach(text => {
+                const li = document.createElement("li");
+                li.className = "step-item";
+                
+                if(text.includes('<strong>')) {
+                    li.innerHTML = `<span class="drag-handle">☰</span><div class="item-content">${text}</div>`;
+                } else {
+                    li.innerHTML = `<span class="drag-handle">☰</span><div class="item-content"><strong>${text}</strong></div>`;
+                }
+                
+                li.setAttribute("data-id", text);
+                listElement.appendChild(li);
+            });
+        } else if (catData.type === 'mcq') {
+            listElement.style.display = "none";
+            mcqContainer.style.display = "block";
+            
+            let html = `<div class="mcq-title">${catData.question}</div>`;
+            let options = [...catData.options];
+            options.sort(() => Math.random() - 0.5); 
+            
+            options.forEach((opt, idx) => {
+                html += `
+                <div class="mcq-item">
+                    <label for="mcq_opt_${idx}">
+                        <input type="checkbox" id="mcq_opt_${idx}" value="${opt.correct}">
+                        ${opt.text}
+                    </label>
+                </div>`;
+            });
+            mcqContainer.innerHTML = html;
+        }
+    }
+
+    function checkAnswer() {
+        const catData = data[currentCategory];
+        const msg = document.getElementById("message");
+        let isCorrect = true;
+        let isMissed = false;
+
+        if (Array.isArray(catData)) {
+            const currentItems = [...listElement.querySelectorAll('.step-item')];
+            const correctOrder = catData;
+
+            currentItems.forEach((item, index) => {
+                if (item.getAttribute("data-id") === correctOrder[index]) {
+                    item.style.borderColor = "#27ae60";
+                    item.style.backgroundColor = "#f0fff4";
+                } else {
+                    item.style.borderColor = "#e74c3c";
+                    item.style.backgroundColor = "#fff5f5";
+                    isCorrect = false;
+                }
+            });
+
+            if (isCorrect) {
+                msg.innerHTML = "<span class='correct'>නියමයි! පිළිවෙළ නිවැරදියි. 🎉</span>";
+                playVoice("ඔයා හරියටම උත්තර දුන්නා"); 
+            } else {
+                msg.innerHTML = "<span class='wrong'>පිළිවෙළ වැරදියි. රතු පාටින් ඇති පියවරවල් නැවත සකසන්න. ❌</span>";
+                playVoice("නැවත උත්සාහ කරන්න"); 
+            }
+        } else if (catData.type === 'mcq') {
+            const items = document.querySelectorAll('.mcq-item');
+            
+            items.forEach(item => {
+                const checkbox = item.querySelector('input[type="checkbox"]');
+                const isChecked = checkbox.checked;
+                const shouldBeChecked = checkbox.value === "true";
+                
+                if (isChecked && shouldBeChecked) {
+                    item.style.borderColor = "#27ae60";
+                    item.style.backgroundColor = "#f0fff4";
+                } else if (isChecked && !shouldBeChecked) {
+                    item.style.borderColor = "#e74c3c";
+                    item.style.backgroundColor = "#fff5f5";
+                    isCorrect = false;
+                } else if (!isChecked && shouldBeChecked) {
+                    item.style.borderColor = "#e67e22";
+                    item.style.backgroundColor = "#fdf2e9";
+                    isCorrect = false;
+                    isMissed = true;
+                } else {
+                    item.style.borderColor = "#dee2e6";
+                    item.style.backgroundColor = "#fff";
+                }
+            });
+
+            if (isCorrect) {
+                msg.innerHTML = "<span class='correct'>නියමයි! ඔබගේ උත්තර සම්පූර්ණයෙන්ම නිවැරදියි. 🎉</span>";
+                playVoice("ඔයා හරියටම උත්තර දුන්නා"); 
+            } else if (isMissed) {
+                msg.innerHTML = "<span class='warning'>සමහර නිවැරදි පිළිතුරු මගහැරී ඇත (තැඹිලි පාටින් පෙන්වයි). නැවත උත්සාහ කරන්න. ⚠️</span>";
+                playVoice("නැවත උත්සාහ කරන්න"); 
+            } else {
+                msg.innerHTML = "<span class='wrong'>සමහර පිළිතුරු වැරදියි. රතු පාටින් පෙන්වන ඒවා ඉවත් කර නැවත බලන්න. ❌</span>";
+                playVoice("නැවත උත්සාහ කරන්න"); 
+            }
+        }
+    }
+
+    // ආරම්භයේදීම අලුත් "Person Centered සුදුසු අවස්ථා" Tab එක Load කිරීම
+    document.querySelector('.tab-btn[onclick="loadCategory(\'PersonCentered_Suitable_MCQ\')"]').click();
+</script>
+
+</body>
+</html>
